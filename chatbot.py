@@ -43,11 +43,9 @@ def intialize_client(useOllama: bool = True):
     """
     
     if(useOllama):
-        api_key = os.getenv("ollama")
-        if not api_key:
-            raise ValueError("OLLAMA_API_KEY environment variable is not set.")
-        else:
-            api_key = os.getenv("OPENAI_API_KEY")
+        client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
+    else:
+        api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
             raise ValueError("OPENAI_API_KEY environment variable is not set.")
         client = OpenAI(api_key=api_key)
@@ -94,12 +92,12 @@ class chatbot:
             self.logger.info(f"Sending prompt {prompt}")
             response = self.client.chat.completions.create(
                 model=self.model,
-                messages=self.messagges,
+                messages=self.messagges
             )
             endTime = datetime.now()
             duration = (endTime - startTime).total_seconds()
             self.logger.info(f"Chat completion took {duration} seconds.")
-            assistant_response = response.choices[0].message['content']
+            assistant_response = response.choices[0].message.content
             
             log_entry ={
                 "timestamp": datetime.now().isoformat(),
@@ -116,9 +114,32 @@ class chatbot:
             }
             self.logger.info(json.dumps(log_entry))     
             self.messagges.append({"role":"assistant", "content": assistant_response})
-            
             return assistant_response
         except Exception as e:
             self.logger.error(f"Error during chat completion: {e}")
             return None
         
+def main():
+    bot = chatbot(useOllama=True)
+    print("Welcome to the Chatbot! Type 'exit' or 'quit' to end the conversation.")
+    print("using Ollama" if True else "using OpenAI") 
+    print("session ID:", bot.session_id)
+    
+    while True:
+        user_input = input("You: ").strip()
+        if user_input.lower() in ["exit", "quit"]:
+            print("Exiting the chatbot. Goodbye!")
+            break
+        response = bot.chat(user_input)
+        if response:
+            print(f"Bot: {response}\n")
+        else:
+            print("Bot: Sorry, I couldn't process your request.")   
+            
+if __name__=="__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nChatbot interrupted by user.")
+    except Exception as e:
+        print(f"An error occurred: {e}")
